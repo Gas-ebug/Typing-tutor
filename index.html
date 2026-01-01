@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Myanmar & English Typing Tutor (Dark Mode)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 1. CSS VARIABLES (Colors setup) */
+        :root {
+            /* Light Theme (Default) */
+            --primary-color: #4a90e2;
+            --bg-color: #f4f4f9;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --display-bg: #eeeeee;
+            --key-bg: #ffffff;
+            --key-text: #333;
+            --key-shadow: rgba(0,0,0,0.2);
+            --correct-color: green;
+            --incorrect-bg: #ffcccc;
+            --current-hl: #e3f2fd;
+        }
+
+        /* Dark Theme Override */
+        .dark-theme {
+            --primary-color: #64b5f6;
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --display-bg: #2c2c2c;
+            --key-bg: #333333;
+            --key-text: #ffffff;
+            --key-shadow: rgba(0,0,0,0.5);
+            --correct-color: #69f0ae; /* Brighter green for dark mode */
+            --incorrect-bg: #b71c1c;
+            --current-hl: #37474f;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            flex-direction: column;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .mm-font {
+            font-family: 'Padauk', sans-serif;
+            line-height: 1.6;
+        }
+
+        .container {
+            background: var(--container-bg);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 850px;
+            text-align: center;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: 2px solid var(--text-color);
+            color: var(--text-color);
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .theme-toggle:hover {
+            opacity: 0.8;
+        }
+
+        h1 { margin-top: 0; color: var(--primary-color); font-size: 24px; }
+
+        .controls button {
+            padding: 8px 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: var(--display-bg);
+            color: var(--text-color);
+            font-size: 14px;
+            margin: 0 5px;
+            transition: 0.3s;
+        }
+
+        .controls button.active {
+            background-color: var(--primary-color);
+            color: white; /* Always white on active button */
+        }
+
+        .text-display {
+            font-size: 22px;
+            margin: 15px 0;
+            padding: 15px;
+            background-color: var(--display-bg);
+            border-radius: 5px;
+            min-height: 60px;
+            text-align: left;
+            user-select: none;
+            transition: background 0.3s;
+        }
+
+        .text-display span { border-bottom: 2px solid transparent; }
+        .text-display span.correct { color: var(--correct-color); }
+        .text-display span.incorrect { color: white; background: var(--incorrect-bg); }
+        .text-display span.current { border-bottom: 2px solid var(--primary-color); background-color: var(--current-hl); }
+
+        textarea {
+            width: 100%;
+            height: 60px;
+            font-size: 18px;
+            padding: 10px;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            resize: none;
+            outline: none;
+            box-sizing: border-box;
+            background-color: var(--container-bg);
+            color: var(--text-color);
+        }
+
+        textarea:focus { border-color: var(--primary-color); }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        /* KEYBOARD STYLES */
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 20px;
+            background: var(--display-bg);
+            padding: 15px;
+            border-radius: 10px;
+            user-select: none;
+            transition: background 0.3s;
+        }
+
+        .row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .key {
+            width: 45px;
+            height: 45px;
+            background: var(--key-bg);
+            color: var(--key-text);
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            box-shadow: 0 2px 2px var(--key-shadow);
+            font-size: 16px;
+            transition: 0.1s;
+            position: relative;
+        }
+
+        .key.special { width: auto; padding: 0 15px; font-size: 14px; }
+        .key.space { width: 250px; }
+
+        .key.pressed {
+            background-color: var(--primary-color);
+            color: white;
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .key.guide {
+            background-color: #f1c40f; /* Yellow guide always same */
+            color: #333; /* Text on yellow always dark */
+            border: 2px solid orange;
+        }
+
+        .restart-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+
+    <h1>Typing Tutor</h1>
+    
+    <div class="controls">
+        <button id="btn-en" class="active" onclick="setLanguage('en')">English</button>
+        <button id="btn-mm" class="mm-font" onclick="setLanguage('mm')">မြန်မာ</button>
+    </div>
+
+    <div class="stats">
+        <div>Time: <span id="time">60</span>s</div>
+        <div>WPM: <span id="wpm">0</span></div>
+        <div>Accuracy: <span id="accuracy">100</span>%</div>
+    </div>
+
+    <div class="text-display mm-font" id="quote-display"></div>
+
+    <textarea id="input-area" class="mm-font" placeholder="Type here..." oninput="processInput()" onkeydown="handleKeyDown(event)" onkeyup="handleKeyUp(event)"></textarea>
+
+    <div class="keyboard" id="keyboard">
+        </div>
+
+    <button class="restart-btn" onclick="startGame()">Restart Test</button>
+</div>
+
+<script>
+    // --- 1. THEME LOGIC ---
+    function toggleTheme() {
+        document.body.classList.toggle('dark-theme');
+        const btn = document.getElementById('theme-btn');
+        if (document.body.classList.contains('dark-theme')) {
+            btn.innerText = "☀️ Light Mode";
+        } else {
+            btn.innerText = "🌙 Dark Mode";
+        }
+        // Re-focus input to keep typing
+        document.getElementById('input-area').focus();
+    }
+
+    // --- 2. KEYBOARD DATA ---
+    const keyboardLayout = [
+        [
+            {code: 'Backquote', en: '`', mm: '`'}, {code: 'Digit1', en: '1', mm: '၁'}, {code: 'Digit2', en: '2', mm: '၂'}, {code: 'Digit3', en: '3', mm: '၃'}, {code: 'Digit4', en: '4', mm: '၄'}, {code: 'Digit5', en: '5', mm: '၅'}, {code: 'Digit6', en: '6', mm: '၆'}, {code: 'Digit7', en: '7', mm: '၇'}, {code: 'Digit8', en: '8', mm: '၈'}, {code: 'Digit9', en: '9', mm: '၉'}, {code: 'Digit0', en: '0', mm: '၀'}, {code: 'Minus', en: '-', mm: '-'}, {code: 'Equal', en: '=', mm: '='}, {code: 'Backspace', en: '⌫', mm: '⌫', type: 'special'}
+        ],
+        [
+            {code: 'Tab', en: 'Tab', mm: 'Tab', type: 'special'}, {code: 'KeyQ', en: 'q', mm: 'ဆ'}, {code: 'KeyW', en: 'w', mm: 'တ'}, {code: 'KeyE', en: 'e', mm: 'န'}, {code: 'KeyR', en: 'r', mm: 'မ'}, {code: 'KeyT', en: 't', mm: 'အ'}, {code: 'KeyY', en: 'y', mm: 'ပ'}, {code: 'KeyU', en: 'u', mm: 'က'}, {code: 'KeyI', en: 'i', mm: 'င'}, {code: 'KeyO', en: 'o', mm: 'သ'}, {code: 'KeyP', en: 'p', mm: 'စ'}, {code: 'BracketLeft', en: '[', mm: 'ဟ'}, {code: 'BracketRight', en: ']', mm: 'ဩ'}, {code: 'Backslash', en: '\\', mm: '၏'}
+        ],
+        [
+            {code: 'CapsLock', en: 'Caps', mm: 'Caps', type: 'special'}, {code: 'KeyA', en: 'a', mm: 'ဗ'}, {code: 'KeyS', en: 's', mm: 'ှ'}, {code: 'KeyD', en: 'd', mm: 'ိ'}, {code: 'KeyF', en: 'f', mm: '်'}, {code: 'KeyG', en: 'g', mm: 'ါ'}, {code: 'KeyH', en: 'h', mm: '့'}, {code: 'KeyJ', en: 'j', mm: 'ြ'}, {code: 'KeyK', en: 'k', mm: 'ု'}, {code: 'KeyL', en: 'l', mm: 'ူ'}, {code: 'Semicolon', en: ';', mm: 'း'}, {code: 'Quote', en: "'", mm: "'"}, {code: 'Enter', en: 'Enter', mm: 'Enter', type: 'special'}
+        ],
+        [
+            {code: 'ShiftLeft', en: 'Shift', mm: 'Shift', type: 'special'}, {code: 'KeyZ', en: 'z', mm: 'ဖ'}, {code: 'KeyX', en: 'x', mm: 'ထ'}, {code: 'KeyC', en: 'c', mm: 'ခ'}, {code: 'KeyV', en: 'v', mm: 'လ'}, {code: 'KeyB', en: 'b', mm: 'ဘ'}, {code: 'KeyN', en: 'n', mm: 'ည'}, {code: 'KeyM', en: 'm', mm: 'ာ'}, {code: 'Comma', en: ',', mm: ','}, {code: 'Period', en: '.', mm: '.'}, {code: 'Slash', en: '/', mm: '။'}, {code: 'ShiftRight', en: 'Shift', mm: 'Shift', type: 'special'}
+        ],
+        [
+            {code: 'Space', en: 'Space', mm: ' ', type: 'space'}
+        ]
+    ];
+
+    const textData = {
+        en: [
+            "the quick brown fox jumps over the lazy dog",
+            "dark mode is easier on the eyes at night",
+            "programming is thinking not typing"
+        ],
+        mm: [
+            "မြန်မာနိုင်ငံသည်အရှေ့တောင်အာရှတွင်တည်ရှိသည်",
+            "ညဖက်စာဖတ်လျှင်မျက်လုံးမထိခိုက်အောင်နေပါ",
+            "ကွန်ပျူတာပညာသည်ခေတ်မီတိုးတက်သောပညာရပ်ဖြစ်သည်"
+        ]
+    };
+
+    let currentLang = 'en';
+    let timeLeft = 60;
+    let timer = null;
+    let isTyping = false;
+    let currentQuote = "";
+    
+    // UI Elements
+    const keyboardContainer = document.getElementById('keyboard');
+    const inputArea = document.getElementById('input-area');
+    const quoteDisplay = document.getElementById('quote-display');
+    const wpmDisplay = document.getElementById('wpm');
+    const accuracyDisplay = document.getElementById('accuracy');
+    const timeDisplay = document.getElementById('time');
+
+    // --- 3. CORE FUNCTIONS ---
+
+    function renderKeyboard() {
+        keyboardContainer.innerHTML = '';
+        keyboardLayout.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'row';
+            row.forEach(key => {
+                const keyDiv = document.createElement('div');
+                keyDiv.className = `key ${key.type || ''} mm-font`;
+                keyDiv.innerText = currentLang === 'en' ? key.en : key.mm;
+                keyDiv.dataset.code = key.code;
+                if(key.code === 'Space') keyDiv.innerText = "";
+                rowDiv.appendChild(keyDiv);
+            });
+            keyboardContainer.appendChild(rowDiv);
+        });
+    }
+
+    function setLanguage(lang) {
+        currentLang = lang;
+        document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+        document.getElementById('btn-mm').classList.toggle('active', lang === 'mm');
+        inputArea.value = "";
+        renderKeyboard();
+        startGame();
+    }
+
+    function startGame() {
+        clearInterval(timer);
+        timeLeft = 60;
+        isTyping = false;
+        inputArea.value = "";
+        inputArea.disabled = false;
+        inputArea.focus();
+        timeDisplay.innerText = timeLeft;
+        wpmDisplay.innerText = 0;
+        accuracyDisplay.innerText = 100;
+
+        const texts = textData[currentLang];
+        currentQuote = texts[Math.floor(Math.random() * texts.length)];
+        
+        quoteDisplay.innerHTML = '';
+        currentQuote.split('').forEach(char => {
+            const span = document.createElement('span');
+            span.innerText = char;
+            quoteDisplay.appendChild(span);
+        });
+        
+        highlightNextKey(0);
+    }
+
+    function processInput() {
+        if (!isTyping) { isTyping = true; startTimer(); }
+
+        const currInput = inputArea.value.split('');
+        const quoteSpans = quoteDisplay.querySelectorAll('span');
+        let correct = 0;
+        let errors = 0;
+
+        quoteSpans.forEach((span, index) => {
+            const char = currInput[index];
+            span.className = ''; 
+
+            if (char == null) {
+                if(index === currInput.length) span.classList.add('current');
+            } else if (char === span.innerText) {
+                span.classList.add('correct');
+                correct++;
+            } else {
+                span.classList.add('incorrect');
+                errors++;
+            }
+        });
+
+        let wpm = Math.round(((correct / 5) / (60 - timeLeft)) * 60) || 0;
+        if(wpm < 0) wpm = 0;
+        
+        let acc = Math.round(((currInput.length - errors) / currInput.length) * 100) || 100;
+        
+        wpmDisplay.innerText = wpm;
+        accuracyDisplay.innerText = acc;
+
+        if(currInput.length < currentQuote.length) {
+            highlightNextKey(currInput.length);
+        } else {
+            clearInterval(timer);
+            clearKeyHighlights();
+            inputArea.disabled = true;
+        }
+    }
+
+    function highlightNextKey(index) {
+        clearKeyHighlights();
+        const nextChar = currentQuote[index];
+        let targetCode = null;
+        
+        for(let row of keyboardLayout) {
+            for(let key of row) {
+                if((currentLang === 'en' && key.en.toLowerCase() === nextChar.toLowerCase()) || 
+                   (currentLang === 'mm' && key.mm === nextChar)) {
+                    targetCode = key.code;
+                    break;
+                }
+                if(nextChar === ' ' && key.code === 'Space') targetCode = 'Space';
+            }
+        }
+
+        if(targetCode) {
+            const keyDiv = document.querySelector(`.key[data-code="${targetCode}"]`);
+            if(keyDiv) keyDiv.classList.add('guide');
+        }
+    }
+
+    function clearKeyHighlights() {
+        document.querySelectorAll('.key').forEach(k => k.classList.remove('guide'));
+    }
+
+    function handleKeyDown(e) {
+        const keyDiv = document.querySelector(`.key[data-code="${e.code}"]`);
+        if(keyDiv) keyDiv.classList.add('pressed');
+    }
+
+    function handleKeyUp(e) {
+        const keyDiv = document.querySelector(`.key[data-code="${e.code}"]`);
+        if(keyDiv) keyDiv.classList.remove('pressed');
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                timeDisplay.innerText = timeLeft;
+            } else {
+                clearInterval(timer);
+                inputArea.disabled = true;
+                alert("Time's up!");
+            }
+        }, 1000);
+    }
+
+    window.onload = () => {
+        renderKeyboard();
+        startGame();
+    };
+
+</script>
+
+</body>
+</html>
